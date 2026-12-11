@@ -1,3 +1,4 @@
+# pyright: reportMissingParameterType=false, reportUnknownArgumentType=false, reportUnknownMemberType=false, reportUnknownParameterType=false, reportUnknownVariableType=false
 """Remote entry point: Streamable HTTP behind a secret URL path.
 
 Differences from ``server.main`` (which stays untouched):

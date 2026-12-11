@@ -23,7 +23,9 @@ def _client() -> TestClient:
     async def health(request):
         return PlainTextResponse("ok")
 
-    app = Starlette(routes=[Route("/mcp", mcp_endpoint, methods=["GET", "POST"]), Route("/health", health)])
+    app = Starlette(
+        routes=[Route("/mcp", mcp_endpoint, methods=["GET", "POST"]), Route("/health", health)]
+    )
     app.add_middleware(SecretPathMiddleware, secret=SECRET)
     return TestClient(app)
 
@@ -32,7 +34,9 @@ def test_health_open():
     assert _client().get("/health").text == "ok"
 
 
-@pytest.mark.parametrize("path", ["/", "/mcp", "/mcp/", "/mcp/wrong", f"/mcp/{SECRET}x", f"/mcp/{SECRET}/extra", "/sse"])
+@pytest.mark.parametrize(
+    "path", ["/", "/mcp", "/mcp/", "/mcp/wrong", f"/mcp/{SECRET}x", f"/mcp/{SECRET}/extra", "/sse"]
+)
 def test_other_paths_404(path):
     assert _client().post(path).status_code == 404
 
@@ -62,3 +66,13 @@ async def test_allowlist_has_no_destructive_tools(monkeypatch):
     assert names <= ALLOWED_TOOLS
     assert not [n for n in names if "delete" in n]
     assert {"icu_create_event", "icu_update_event", "icu_get_wellness_for_date"} <= names
+
+
+def test_server_main_delegates_to_remote_when_secret_set(monkeypatch):
+    from intervals_icu_mcp import remote, server
+
+    called = []
+    monkeypatch.setenv("MCP_PATH_SECRET", "x" * 40)
+    monkeypatch.setattr(remote, "main", lambda: called.append(True))
+    server.main()
+    assert called == [True]
