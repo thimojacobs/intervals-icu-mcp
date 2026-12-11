@@ -1,6 +1,7 @@
 """Intervals.icu MCP Server - FastMCP entry point."""
 
 import argparse
+import os
 import sys
 from typing import Any
 
@@ -1284,6 +1285,14 @@ def _emit_startup_log() -> None:
 
 def main() -> None:
     """Main entry point for the Intervals.icu MCP server."""
+    # Hosting platforms (e.g. Railway) may start this default entry point instead of
+    # the remote one. A set MCP_PATH_SECRET means a remote deployment: serve HTTP.
+    if os.environ.get("MCP_PATH_SECRET"):
+        from .remote import main as remote_main  # noqa: PLC0415
+
+        remote_main()
+        return
+
     args = _parse_args()
     _emit_startup_log()
 
